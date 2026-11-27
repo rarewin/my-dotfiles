@@ -1,5 +1,9 @@
 ;;; init.el --- -*- lexical-binding: t -*-
 
+(setq custom-file (expand-file-name ".cache/custom.el" user-emacs-directory))
+(make-directory (file-name-directory custom-file) t)
+(load custom-file t)
+
 ;; straight で読み込む外部パッケージの lexical-binding 指定がないため、該当警告のみ抑止
 (setq warning-suppress-types '((files missing-lexbind-cookie)))
 (setq warning-suppress-log-types '((files missing-lexbind-cookie)))
