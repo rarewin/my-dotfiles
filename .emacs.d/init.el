@@ -1,3 +1,9 @@
+;;; init.el --- -*- lexical-binding: t -*-
+
+;; straight で読み込む外部パッケージの lexical-binding 指定がないため、該当警告のみ抑止
+(setq warning-suppress-types '((files missing-lexbind-cookie)))
+(setq warning-suppress-log-types '((files missing-lexbind-cookie)))
+
 ;; キーバインド
 (global-unset-key (kbd "C-z"))
 (global-set-key (kbd "<f5>") 'revert-buffer)   ; f5 - revert buffer
@@ -152,6 +158,15 @@
   (moe-theme-select-color 'cyan)
   )
 
+(use-package buttercup)
+
+(use-package copilot
+  :vc (:url "https://github.com/copilot-emacs/copilot.el"
+       :rev :newest)
+  :hook (prog-mode . copilot-mode)
+  :bind (:map copilot-completion-map
+              ("<tab>" . copilot-accept-completion)))
+
 
 ;; バックアプファイルを無効
 (setq make-backup-files nil)
@@ -160,6 +175,11 @@
 ;; 表示設定
 (menu-bar-mode 0)
 (tool-bar-mode 0)
+
+;; フォント
+(set-face-attribute 'default nil :family "HackGen Console NF")
+(set-fontset-font t 'unicode (font-spec :family "HackGen Console NF") nil 'prepend)
+(set-fontset-font t 'japanese-jisx0208 (font-spec :family "HackGen Console NF") nil 'prepend)
 
 ;; GUIのときだけスクロールモードをoff設定に
 (when (display-graphic-p)
@@ -204,3 +224,16 @@
 ; (setq interprogram-paste-function 'wsl-paste) ; 遅いので無効
 
 (server-start)
+(custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(package-vc-selected-packages
+   '((copilot :url "https://github.com/copilot-emacs/copilot.el"))))
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )

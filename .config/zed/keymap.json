@@ -90,6 +90,12 @@
   {
     "context": "Editor",
     "bindings": {
+      "ctrl-w": ["workspace::SendKeystrokes", "ctrl-x ctrl-g"]
+    }
+  },
+  {
+    "context": "Editor",
+    "bindings": {
       "ctrl-j": null
     }
   }
