@@ -163,6 +163,8 @@
 (use-package copilot
   :vc (:url "https://github.com/copilot-emacs/copilot.el"
        :rev :newest)
+  :custom
+  (copilot-indent-offset-warning-disable t)
   :hook (prog-mode . copilot-mode)
   :bind (:map copilot-completion-map
               ("<tab>" . copilot-accept-completion)))
