@@ -1,27 +1,121 @@
-;
-; Package
+;;
+;; Package
 (require 'package)
-(add-to-list 'package-archives
-             '("melpa-stable" . "http://stable.melpa.org/packages/") t)
-(add-to-list 'package-archives
-	     '("org" . "http://orgmode.org/elpa/") t)
+(require 'cl-lib)
+
+(setq package-archives
+      '(("gnu"          . "https://elpa.gnu.org/packages/")
+        ("nongnu"       . "https://elpa.nongnu.org/nongnu/")
+        ("melpa"        . "https://melpa.org/packages/")
+        ("melpa-stable" . "https://stable.melpa.org/packages/")))
 (package-initialize)
 
-;; cask
-(require 'cask "~/.cask/cask.el")
-(cask-initialize)
+;; Cask から移行したインストール対象パッケージ一覧
+(defvar my-packages
+  '(auctex
+    auto-complete
+    bind-key
+    cargo
+    clang-format
+    coffee-mode
+    company
+    company-inf-ruby
+    company-irony
+    company-jedi
+    company-racer
+    counsel
+    dash
+    ddskk
+    drag-stuff
+    dts-mode
+    ecb
+    ein
+    elscreen
+    exec-path-from-shell
+    expand-region
+    f
+    flycheck
+    flycheck-clangcheck
+    flycheck-kotlin
+    flycheck-perl6
+    flycheck-rust
+    gist
+    git-gutter+
+    go-mode
+    htmlize
+    idle-highlight-mode
+    inf-ruby
+    irony
+    jedi
+    kotlin-mode
+    lsp-mode
+    magit
+    mhc
+    migemo
+    moe-theme
+    multiple-cursors
+    nyan-mode
+    ob-go
+    ob-ipython
+    ob-kotlin
+    ob-swift
+    ox-asciidoc
+    ox-gfm
+    ox-rst
+    ox-textile
+    popwin
+    powerline
+    prodigy
+    projectile
+    py-autopep8
+    racer
+    rust-mode
+    ruby-mode
+    s
+    smartparens
+    smex
+    swift-mode
+    swift3-mode
+    twittering-mode
+    use-package
+    wanderlust
+    web-mode
+    web-mode-edit-element
+    xclip
+    yaml-mode
+    yasnippet
+    yatex))
+
+(setq package-selected-packages my-packages)
+
+;; 未インストールのパッケージがあれば自動インストール
+(unless (cl-every #'package-installed-p my-packages)
+  (package-refresh-contents)
+  (dolist (pkg my-packages)
+    (unless (package-installed-p pkg)
+      (if (assoc pkg package-archive-contents)
+          (condition-case err
+              (package-install pkg)
+            (error
+             (message "Failed to install %s: %s" pkg (error-message-string err))))
+        (message "Package %s is unavailable in package-archives" pkg)))))
 
 ;; company
-(require 'company-lsp)
-(push 'company-lsp company-backends)
+;; Note: company-lsp は MELPA から削除・廃止されました。
+;; lsp-mode は組み込みの company-capf を自動設定するため手動追加は不要です。
+;(require 'company-lsp)
+;(push 'company-lsp company-backends)
 ;(global-company-mode +1)
-(define-key company-active-map (kbd "C-n") 'company-select-next)
-(define-key company-active-map (kbd "C-p") 'company-select-previous)
-(define-key company-search-map (kbd "C-n") 'company-select-next)
-(define-key company-search-map (kbd "C-p") 'company-select-previous)
+(require 'company nil t)
+(with-eval-after-load 'company
+  (define-key company-active-map (kbd "C-n") 'company-select-next)
+  (define-key company-active-map (kbd "C-p") 'company-select-previous)
+  (define-key company-search-map (kbd "C-n") 'company-select-next)
+  (define-key company-search-map (kbd "C-p") 'company-select-previous))
 
 ;; company-tern (for Java Script)
-(add-to-list 'company-backends 'company-tern)
+(when (package-installed-p 'company-tern)
+  (add-to-list 'company-backends 'company-tern))
 
 ;; company-jedi (for Python)
 (add-hook 'python-mode-hook 'jedi:setup)
@@ -55,7 +149,8 @@
 (add-hook 'rust-mode-hook 'lsp)
 
 ;; git-gutter+
-(global-git-gutter+-mode)
+(when (require 'git-gutter+ nil t)
+  (global-git-gutter+-mode 1))
 
 ;; global key settings
 (global-set-key (kbd "<f5>") 'revert-buffer)   ; f5 - revert buffer
@@ -155,7 +250,8 @@
 (elscreen-start)
 
 ;; xclip
-(xclip-mode 1)
+(when (require 'xclip nil t)
+  (xclip-mode 1))
 
 ;; タブ幅.
 (setq-default tab-width 8)
@@ -224,9 +320,9 @@ redrawが non-nilの場合は、Windowを再描画します。"
 ;; theme
 (require 'powerline)
 (require 'moe-theme)
+(setq moe-theme-modeline-color 'cyan)
 (moe-dark)
 (powerline-moe-theme)
-(moe-theme-set-color 'cyan)
 (set-face-foreground 'font-lock-comment-face "pink")
 
 
