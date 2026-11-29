@@ -1,5 +1,19 @@
-;;
-;; Package
+;;; init.el --- Unified Emacs configuration for Linux, WSL, and Windows -*- lexical-binding: t; -*-
+
+;; ============================================================================
+;; 1. 環境・OS判別
+;; ============================================================================
+(defconst my/is-windows (eq system-type 'windows-nt))
+(defconst my/is-mac     (eq system-type 'darwin))
+(defconst my/is-linux   (eq system-type 'gnu/linux))
+(defconst my/is-wsl
+  (and my/is-linux
+       (or (getenv "WSL_DISTRO_NAME")
+           (file-exists-p "/proc/sys/fs/binfmt_misc/WSLInterop"))))
+
+;; ============================================================================
+;; 2. パッケージ管理 (package.el + 標準 use-package)
+;; ============================================================================
 (require 'package)
 (require 'cl-lib)
 
@@ -10,280 +24,95 @@
         ("melpa-stable" . "https://stable.melpa.org/packages/")))
 (package-initialize)
 
-;; Cask から移行したインストール対象パッケージ一覧
-(defvar my-packages
-  '(auctex
-    auto-complete
-    bind-key
-    cargo
-    clang-format
-    coffee-mode
-    company
-    company-inf-ruby
-    company-irony
-    company-jedi
-    company-racer
-    counsel
-    dash
-    ddskk
-    drag-stuff
-    dts-mode
-    ecb
-    ein
-    elscreen
-    exec-path-from-shell
-    expand-region
-    f
-    flycheck
-    flycheck-clangcheck
-    flycheck-kotlin
-    flycheck-perl6
-    flycheck-rust
-    gist
-    git-gutter+
-    go-mode
-    htmlize
-    idle-highlight-mode
-    inf-ruby
-    irony
-    jedi
-    kotlin-mode
-    lsp-mode
-    magit
-    mhc
-    migemo
-    moe-theme
-    multiple-cursors
-    nyan-mode
-    ob-go
-    ob-ipython
-    ob-kotlin
-    ob-swift
-    ox-asciidoc
-    ox-gfm
-    ox-rst
-    ox-textile
-    popwin
-    powerline
-    prodigy
-    projectile
-    py-autopep8
-    racer
-    rust-mode
-    ruby-mode
-    s
-    smartparens
-    smex
-    swift-mode
-    swift3-mode
-    twittering-mode
-    use-package
-    wanderlust
-    web-mode
-    web-mode-edit-element
-    xclip
-    yaml-mode
-    yasnippet
-    yatex))
+(eval-when-compile
+  (require 'use-package))
+(require 'bind-key nil t)
+(setq use-package-always-ensure t)
 
-(setq package-selected-packages my-packages)
+;; 初回起動時などアーカイブ情報が空の場合は更新する（失敗しても起動を止めない）
+(unless package-archive-contents
+  (condition-case err
+      (package-refresh-contents)
+    (error
+     (message "Failed to refresh package archives: %s" (error-message-string err)))))
 
-;; 未インストールのパッケージがあれば自動インストール
-(unless (cl-every #'package-installed-p my-packages)
-  (package-refresh-contents)
-  (dolist (pkg my-packages)
-    (unless (package-installed-p pkg)
-      (if (assoc pkg package-archive-contents)
-          (condition-case err
-              (package-install pkg)
-            (error
-             (message "Failed to install %s: %s" pkg (error-message-string err))))
-        (message "Package %s is unavailable in package-archives" pkg)))))
+;; ============================================================================
+;; 3. 基本設定・文字コード・表示設定
+;; ============================================================================
+(set-language-environment "Japanese")
+(prefer-coding-system 'utf-8)
 
-;; company
-;; Note: company-lsp は MELPA から削除・廃止されました。
-;; lsp-mode は組み込みの company-capf を自動設定するため手動追加は不要です。
-;(require 'company-lsp)
-;(push 'company-lsp company-backends)
-;(global-company-mode +1)
-(require 'company nil t)
-(with-eval-after-load 'company
-  (define-key company-active-map (kbd "C-n") 'company-select-next)
-  (define-key company-active-map (kbd "C-p") 'company-select-previous)
-  (define-key company-search-map (kbd "C-n") 'company-select-next)
-  (define-key company-search-map (kbd "C-p") 'company-select-previous))
-
-;; company-tern (for Java Script)
-(when (package-installed-p 'company-tern)
-  (add-to-list 'company-backends 'company-tern))
-
-;; company-jedi (for Python)
-(add-hook 'python-mode-hook 'jedi:setup)
-(setq jedi:complete-on-dot t)
-
-;; C/C++
-(add-hook 'c-mode-hook 'lsp)
-(add-hook 'c++-mode-hook 'lsp)
-(add-hook 'objc-mode-hook 'lsp)
-(add-hook 'irony-mode-hook 'irony-cdb-autosetup-compile-options)
-(require 'clang-format)
-;(add-hook 'c-mode-common-hook
-;          (function (lambda ()
-;                    (add-hook 'before-save-hook
-;                              'clang-format-buffer))))
-;(add-hook 'c++-mode-common-hook
-;          (function (lambda ()
-;                    (add-hook 'before-save-hook
-;                              'clang-format-buffer))))
-;(add-hook 'objc-mode-common-hook
-;          (function (lambda ()
-;                    (add-hook 'before-save-hook
-;                              'clang-format-buffer))))
-
-;; Rust
-;(add-hook 'rust-mode-hook (lambda ()
-;                            (racer-mode)
-;                            (flycheck-rust-setup)))
-(eval-after-load "rust-mode"
-  '(setq-default rust-format-on-save t))
-(add-hook 'rust-mode-hook 'lsp)
-
-;; git-gutter+
-(when (require 'git-gutter+ nil t)
-  (global-git-gutter+-mode 1))
-
-;; global key settings
-(global-set-key (kbd "<f5>") 'revert-buffer)   ; f5 - revert buffer
-(global-set-key (kbd "<f11>") 'toggle-frame-fullscreen)	; f11 - full screen
-(global-set-key "\C-h" 'backward-delete-char)  ; C-h should be backspace!
-(global-set-key "\C-j" nil)                    ; C-j
-(global-set-key (kbd "M-x") 'counsel-M-x)
-(global-set-key "\C-x\C-f" 'counsel-find-file)
-
-
-;; make C-a lovely
-(define-key global-map "\C-a"
-#'(lambda (arg)
-      (interactive "p")
-      (if (looking-at "^")
-	  (back-to-indentation)
-	(beginning-of-line arg))))
-
-;; no backup by Emacs
+;; バックアップ・オートセーブファイルを無効化
 (setq make-backup-files nil)
 (setq auto-save-default nil)
 
-;; hide menu-bar, tool-bar, and scroll-bar
+;; メニューバー・ツールバー・スクロールバー設定
 (menu-bar-mode 0)
-(tool-bar-mode 0)
-;; (scroll-bar-mode 0)
+(when (fboundp 'tool-bar-mode)
+  (tool-bar-mode 0))
+(when (display-graphic-p)
+  (when (fboundp 'scroll-bar-mode)
+    (scroll-bar-mode -1))
+  ;; ウィンドウ透明度
+  (set-frame-parameter nil 'alpha 90))
 
-;; format for C programs
-(defun my-c-mode-common-hook ()
-  (c-set-style "linux") (setq indent-tabs-mode t) ;linux style
-  )
-(add-hook 'c-mode-common-hook 'my-c-mode-common-hook)
+;; Windows GUI 環境向けのフォント設定（利用可能なフォントがあれば適用）
+(when (and my/is-windows (display-graphic-p))
+  (let ((font-candidates '("HackGen Console NF" "Source Code Pro" "Ricty Diminished Discord" "Consolas")))
+    (cl-loop for font in font-candidates
+             when (find-font (font-spec :name font))
+             do (progn
+                  (set-face-attribute 'default nil :family font :height 100)
+                  (cl-return)))))
 
-;; GFM (GitHub Flavored Markdown)
-(add-to-list 'auto-mode-alist '("\\.md" . gfm-mode))
+;; 行番号・括弧・現在行・選択範囲ハイライト
+(global-display-line-numbers-mode 1)
+(show-paren-mode 1)
+(global-hl-line-mode t)
+(transient-mark-mode t)
 
-;; web-mode
-(add-to-list 'auto-mode-alist '("\\.html" . web-mode))
-(add-to-list 'auto-mode-alist '("\\.vue" . web-mode))
-(add-to-list 'auto-mode-alist '("\\.jsx?" . web-mode))
-(setq web-mode-engines-alist
-      '(("django" . "\\.tpl.html")       ;; jinja2
-	("vue" . "\\.vue")
-	("jsx" . "\\.jsx?")              ;; React
-	))
-
-(defun my-web-mode-hook ()
-  "Hook for Web mode."
-  (setq web-mode-attr-indent-offset nil)
-  (setq web-mode-attr-value-indent-offset nil)
-  (setq web-mode-markup-indent-offset 2)
-  (setq web-mode-css-indent-offset 2)
-  (setq web-mode-sql-indent-offset 2)
-  (setq web-mode-code-indent-offset 2)
-  (setq web-mode-indent-style 2)
-  (setq indent-tabs-mode nil)
-  (setq tab-width 2)
-  )
-(add-hook 'web-mode-hook 'my-web-mode-hook)
-
-(setq web-mode-enable-engine-detection t)
-
-;; python-mode
-(defun my-python-mode-hook ()
-  "Hook for Python mode."
-  (setq python-indent-guess-indent-offset 4)
-  (setq indent-tabs-mode nil)
-  )
-(add-hook 'python-mode-hook 'my-python-mode-hook)
-
-;; autopep8
-(add-hook 'python-mode-hook 'py-autopep8-enable-on-save)
-
-;; kotlin-mode
-(defun my-kotolin-mode-hook ()
-  "Hook for Kotlin mode."
-  (setq kotlin-tab-width 4)
-  (setq indent-tabs-mode nil)
-  )
-(add-hook 'kotlin-mode-hook 'my-kotolin-mode-hook)
-
-;; YaTeX-mode
-(load "yatex")
-(add-to-list 'auto-mode-alist '("\\.tex" . yatex-mode))
-
-;; golang
-(add-hook 'before-save-hook #'gofmt-before-save)
-
-
-;; IME
-(setq default-input-method "japanese-skk")
-
-;; elscreen
-(global-unset-key (kbd "C-z"))
-(load "elscreen")
-(setq elscreen-prefix-key (kbd "C-z"))
-(elscreen-start)
-
-;; xclip
-(when (require 'xclip nil t)
-  (xclip-mode 1))
-
-;; タブ幅.
-(setq-default tab-width 8)
-
-;; 行末の折り返し.
-(setq-default truncate-partial-width-windows t)
+;; 行末の折り返しを無効化
 (setq-default truncate-lines t)
+(setq-default truncate-partial-width-windows t)
 
-;; ハードタブを使う.
+;; タブ幅・インデント基本設定
+(setq-default tab-width 8)
 (setq-default indent-tabs-mode t)
 
-;; high light trailing white space
+;; 不要な空白・タブの可視化
 (setq-default show-trailing-whitespace t)
+(setq-default whitespace-style
+              '(face
+                tabs
+                trailing
+                space-before-tab
+                newline
+                empty
+                space-after-tab))
+(setq-default whitespace-line-column 160)
+(global-whitespace-mode 1)
 
-;; 行番号表示.
-(require 'linum)
-(global-linum-mode)
+;; ============================================================================
+;; 4. グローバルキーバインド・ユーティリティ関数
+;; ============================================================================
+(global-unset-key (kbd "C-z"))
+(global-set-key (kbd "<f5>") 'revert-buffer)
+(global-set-key (kbd "<f11>") 'toggle-frame-fullscreen)
+(global-set-key "\C-h" 'backward-delete-char)
+(global-set-key "\C-j" nil)
 
-;; 括弧を表示.
-(show-paren-mode 1)
-
-;; 現在行のハイライト.
-(global-hl-line-mode t)
-
-;; 選択範囲のハイライト.
-(transient-mark-mode t)
+;; C-a で「行頭」と「インデント先頭」をトグル
+(define-key global-map "\C-a"
+  #'(lambda (arg)
+      (interactive "p")
+      (if (looking-at "^")
+          (back-to-indentation)
+        (beginning-of-line arg))))
 
 ;; タブ幅変更関数
 (defun set-aurora-tab-width (num &optional local redraw)
-  "タブ幅をセットします。タブ5とかタブ20も設定できたりします。
-localが non-nilの場合は、カレントバッファでのみ有効になります。
-redrawが non-nilの場合は、Windowを再描画します。"
+  "タブ幅をセットします。
+LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-nil の場合は再描画します。"
   (interactive "nTab Width: ")
   (when local
     (make-local-variable 'tab-width)
@@ -294,75 +123,304 @@ redrawが non-nilの場合は、Windowを再描画します。"
   (while (<= num 256)
     (setq tab-stop-list `(,@tab-stop-list ,num))
     (setq num (+ num tab-width)))
-  (when redraw (redraw-display)) tab-width)
+  (when redraw (redraw-display))
+  tab-width)
 
 (define-key global-map "\C-c\C-t" 'set-aurora-tab-width)
 
-;; transparent window
-(if window-system (progn
-		    (set-frame-parameter nil 'alpha 90) ;透明度
-		    ))
+;; ============================================================================
+;; 5. クリップボード連携（WSL / Linux / Windows 自動判別）
+;; ============================================================================
+(cond
+ ;; WSL 環境: clip.exe / powershell.exe で Windows 側クリップボードと連携
+ ((and my/is-wsl (executable-find "clip.exe"))
+  (defun my/wsl-copy (text &optional _push)
+    "Copy TEXT to Windows clipboard via clip.exe in WSL."
+    (let ((process-connection-type nil)
+          (coding-system-for-write 'utf-16le-with-signature))
+      (let ((proc (start-process "wsl-clip" nil "clip.exe")))
+        (process-send-string proc text)
+        (process-send-eof proc))))
 
-;; Fonts
-;(let* ((size 10)
-;       (asciifont "Ricty Diminished Discord")
-;       (jpfont "Ricty Diminished Discord")
-;       (h (* size 10))
-;       (fontspec (font-spec :family asciifont))
-;       (jp-fontspec (font-spec :family jpfont)))
-;  (set-face-attribute 'default nil :family asciifont :height h)
-;  (set-fontset-font nil 'japanese-jisx0213.2004-1 jp-fontspec)
-;  (set-fontset-font nil 'japanese-jisx0213-2 jp-fontspec)
-;  (set-fontset-font nil 'katakana-jisx0201 jp-fontspec)
-;  (set-fontset-font nil '(#x0080 . #x024F) fontspec)
-;  (set-fontset-font nil '(#x0370 . #x03FF) fontspec))
+  (defun my/wsl-paste ()
+    "Paste text from Windows clipboard via powershell.exe in WSL."
+    (interactive)
+    (when (executable-find "powershell.exe")
+      (let* ((coding-system-for-read 'utf-8-dos)
+             (clip (shell-command-to-string
+                    "powershell.exe -NoProfile -Command \"[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; Get-Clipboard\"")))
+        (setq clip (replace-regexp-in-string "\r" "" clip))
+        (when (string-suffix-p "\n" clip)
+          (setq clip (substring clip 0 -1)))
+        (if (called-interactively-p 'any)
+            (insert clip)
+          clip))))
 
-;; theme
-(require 'powerline)
-(require 'moe-theme)
-(setq moe-theme-modeline-color 'cyan)
-(moe-dark)
-(powerline-moe-theme)
-(set-face-foreground 'font-lock-comment-face "pink")
+  ;; ターミナル起動時のみ interprogram-cut-function を clip.exe に向ける
+  (unless (display-graphic-p)
+    (setq interprogram-cut-function #'my/wsl-copy)))
 
+ ;; Linux ネイティブ環境（ターミナル起動時）: xclip / xsel / wl-copy があれば xclip-mode を利用
+ ((and my/is-linux
+       (not (display-graphic-p))
+       (or (executable-find "xclip")
+           (executable-find "xsel")
+           (executable-find "wl-copy")))
+  (use-package xclip
+    :config
+    (xclip-mode 1))))
 
-;; for org-mode
-(require 'ox-asciidoc)
-(require 'ox-gfm)
-(require 'ox-rst)
-(require 'ox-textile)
+;; ============================================================================
+;; 6. テーマ・UI・画面分割 (moe-theme, powerline, elscreen, git-gutter+)
+;; ============================================================================
+(use-package powerline
+  :config
+  (use-package moe-theme
+    :config
+    (setq moe-theme-modeline-color 'cyan)
+    (moe-dark)
+    (powerline-moe-theme)
+    (set-face-foreground 'font-lock-comment-face "pink")))
 
-(require 'ob-ipython)
-(require 'ob-ruby)
-(require 'ob-go)
-(require 'ob-kotlin)
-(require 'ob-swift)
-(org-babel-do-load-languages
- 'org-babel-load-languages
- '((ipython . t)
-   (go . t)
-   (kotlin . t)
-   (swift . t)
-   (ruby . t)
-   ))
+(use-package elscreen
+  :init
+  (setq elscreen-prefix-key (kbd "C-z"))
+  :config
+  (elscreen-start))
 
-;; start emacs-server
-(server-start)
+(use-package git-gutter+
+  :config
+  (global-git-gutter+-mode 1))
 
+;; ============================================================================
+;; 7. 入力支援・補完 (counsel, company, yasnippet, ddskk)
+;; ============================================================================
+(use-package counsel
+  :bind
+  (("M-x"     . counsel-M-x)
+   ("C-x C-f" . counsel-find-file)))
+
+(use-package company
+  :config
+  (global-company-mode 1)
+  (setq company-idle-delay 0.2
+        company-minimum-prefix-length 1
+        company-tooltip-align-annotations t
+        company-backends '(company-capf))
+  :bind
+  (:map company-active-map
+        ("C-n" . company-select-next)
+        ("C-p" . company-select-previous)
+        ("M-<" . company-select-first)
+        ("M->" . company-select-last)
+        ("C-h" . delete-backward-char)
+   :map company-search-map
+        ("C-n" . company-select-next)
+        ("C-p" . company-select-previous)))
+
+(use-package yasnippet
+  :config
+  (yas-global-mode 1))
+
+(use-package ddskk
+  :commands (skk-mode)
+  :init
+  (setq default-input-method "japanese-skk")
+  :config
+  (setq skk-server-host "localhost"
+        skk-server-port 1178))
+
+;; ============================================================================
+;; 8. LSP・フォーマッタ・各言語モード (eglot, reformatter, biome, ruff)
+;; ============================================================================
+(use-package eglot
+  :ensure nil
+  :config
+  (add-to-list 'eglot-server-programs
+               '(python-mode . ("pyright-langserver" "--stdio"))))
+
+(use-package reformatter
+  :config
+  (reformatter-define biome-format
+    :program "npx"
+    :args `("biome" "format" "--stdin-file-path" ,(buffer-file-name))
+    :lighter " BiomeFmt")
+
+  (reformatter-define biome-check
+    :program "npx"
+    :args `("biome" "check" "--apply-unsafe" "--stdin-file-path" ,(buffer-file-name))
+    :lighter " BiomeCheck")
+
+  (reformatter-define ruff-format
+    :program "uv"
+    :args `("run" "ruff" "format" "--stdin-filename" ,(or (buffer-file-name) input-file))
+    :lighter " RuffFmt"))
+
+;; C / C++
+(defun my/c-mode-common-hook ()
+  "Common hook for C/C++."
+  (c-set-style "linux")
+  (setq indent-tabs-mode t)
+  (c-set-offset 'extern-lang-open 0)
+  (c-set-offset 'extern-lang-close 0)
+  (c-set-offset 'inextern-lang 0))
+(add-hook 'c-mode-common-hook #'my/c-mode-common-hook)
+
+(use-package clang-format
+  :commands (clang-format-buffer clang-format-region))
+
+;; Python
+(defun my/python-mode-hook ()
+  "Hook for Python mode."
+  (setq python-indent-guess-indent-offset 4)
+  (setq indent-tabs-mode nil)
+  (when (executable-find "pyright-langserver")
+    (eglot-ensure)))
+(add-hook 'python-mode-hook #'my/python-mode-hook)
+
+;; Rust
+(use-package rust-mode
+  :custom
+  (rust-format-on-save t)
+  :hook
+  (rust-mode . (lambda ()
+                 (when (executable-find "rust-analyzer")
+                   (eglot-ensure)))))
+
+;; Go
+(use-package go-mode
+  :hook
+  (before-save . gofmt-before-save))
+
+;; Web (HTML / Vue / React JSX / TSX)
+(use-package web-mode
+  :mode
+  (("\\.html?\\'" . web-mode)
+   ("\\.vue\\'"   . web-mode)
+   ("\\.jsx?\\'"  . web-mode)
+   ("\\.tsx?\\'"  . web-mode))
+  :config
+  (setq web-mode-engines-alist
+        '(("django" . "\\.tpl\\.html\\'")
+          ("vue"    . "\\.vue\\'")
+          ("jsx"    . "\\.jsx?\\'")))
+  (setq web-mode-enable-engine-detection t)
+  (defun my/web-mode-hook ()
+    "Hook for Web mode."
+    (setq web-mode-attr-indent-offset nil
+          web-mode-attr-value-indent-offset nil
+          web-mode-markup-indent-offset 2
+          web-mode-css-indent-offset 2
+          web-mode-sql-indent-offset 2
+          web-mode-code-indent-offset 2
+          web-mode-indent-style 2
+          indent-tabs-mode nil
+          tab-width 2))
+  (add-hook 'web-mode-hook #'my/web-mode-hook))
+
+;; Kotlin / Swift / YAML / Markdown
+(use-package kotlin-mode
+  :config
+  (defun my/kotlin-mode-hook ()
+    (setq kotlin-tab-width 4
+          indent-tabs-mode nil))
+  (add-hook 'kotlin-mode-hook #'my/kotlin-mode-hook))
+
+(use-package swift-mode
+  :mode "\\.swift\\'")
+
+(use-package yaml-mode
+  :mode "\\.ya?ml\\'")
+
+(use-package markdown-mode
+  :mode ("\\.md\\'" . gfm-mode))
+
+;; ============================================================================
+;; 9. Org-mode / Org-journal / Org-roam / Deft
+;; ============================================================================
+(defun my/show-org-buffer (file)
+  "Show an org-file FILE in ~/Org/."
+  (interactive)
+  (if (get-buffer file)
+      (switch-to-buffer (get-buffer file))
+    (find-file (expand-file-name file "~/Org/"))))
+
+(use-package org
+  :ensure nil
+  :bind
+  (("C-c c" . org-capture)
+   ("C-M-^" . (lambda () (interactive) (my/show-org-buffer "notes.org"))))
+  :config
+  (setq org-agenda-files '("~/Org" "~/Org/journal")
+        org-refile-targets '((org-agenda-files :maxlevel . 3))
+        org-todo-keywords
+        '((sequence "TODO(t)" "SOMEDAY(s)" "PENDING(p)" "WAITING(w)" "|" "DONE(d)" "GIVEUP(u)"))
+        org-capture-templates
+        '(("n" "Note" entry (file+headline "~/Org/notes.org" "Notes")
+           "* %?\nEntered on %U\n %i\n %a"))))
+
+(use-package org-journal
+  :after org
+  :defer t
+  :custom
+  (org-journal-dir "~/Org/journal")
+  (org-journal-date-format "%Y-%m-%d %A")
+  (org-journal-time-format "%m/%d %R")
+  (org-journal-carryover-items "TODO=\"TODO\"|TODO=\"PENDING\"|TODO=\"SOMEDAY\"|TODO=\"WAITING\"")
+  (org-journal-file-format "%Y/%m/%Y%m%d.org")
+  :bind
+  (("C-c C-j" . org-journal-new-entry)
+   ("C-c C-o" . org-journal-open-current-journal-file)))
+
+(use-package org-roam
+  :if (file-directory-p (expand-file-name "~/Org"))
+  :after org
+  :init
+  (setq org-roam-v2-ack t)
+  :custom
+  (org-roam-directory (file-truename "~/Org/org-roam/"))
+  (org-roam-db-location (expand-file-name "org-roam.db" user-emacs-directory))
+  (org-roam-index-file "~/Org/org-roam/index.org")
+  :bind
+  (("C-c n l" . org-roam-buffer-toggle)
+   ("C-c n f" . org-roam-node-find)
+   ("C-c n g" . org-roam-graph)
+   ("C-c n i" . org-roam-node-insert)
+   ("C-c n c" . org-roam-capture)
+   ("C-c n j" . org-roam-dailies-capture-today))
+  :config
+  (setq org-roam-node-display-template
+        (concat "${title:*} " (propertize "${tags:10}" 'face 'org-tag)))
+  (when (file-directory-p org-roam-directory)
+    (org-roam-db-autosync-mode 1)))
+
+(use-package deft
+  :if (file-directory-p (expand-file-name "~/Org"))
+  :after org-roam
+  :bind
+  ("C-c n d" . deft)
+  :custom
+  (deft-recursive t)
+  (deft-use-filter-string-for-filename t)
+  (deft-default-extension "org")
+  (deft-directory "~/Org/org-roam/"))
+
+;; ============================================================================
+;; 10. 環境固有のローカル設定読み込み・サーバ起動
+;; ============================================================================
+;; マシン固有の設定があれば読み込む（Git管理外）
+(let ((local-init (expand-file-name "local/init-local.el" user-emacs-directory)))
+  (when (file-exists-p local-init)
+    (load local-init nil 'nomessage)))
+
+;; Emacs Server 起動（既に起動している場合はスキップ）
+(require 'server)
+(unless (server-running-p)
+  (server-start))
+
+;; Custom 変数保存領域
 (custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(ansi-color-faces-vector
-   [default default default italic underline success warning error])
- '(package-selected-packages
-   (quote
-    (ecb web-mode-edit-element web-mode company-racer flycheck flycheck-clangcheck flycheck-kotlin flycheck-perl6 flycheck-rust kotlin-mode ox-asciidoc ox-gfm ox-rst ox-textile cargo company-inf-ruby inf-ruby migemo go-mode ob-go ob-kotlin ob-swift rust-mode swift-mode swift3-mode ob-ipython moe-theme counsel twittering-mode mhc smex yatex auto-complete ein wanderlust ddskk elscreen org)))
- '(show-paren-mode t))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )
+ '(safe-local-variable-values
+   '((eval add-hook 'before-save-hook #'biome-check-buffer nil t)
+     (eval add-hook 'before-save-hook #'biome-format-buffer nil t))))
+(custom-set-faces)

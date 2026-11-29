@@ -8,3 +8,8 @@
 /server
 /.cask
 
+/eln-cache/
+/straight/
+/.org-id-locations
+/bookmarks
+/org-roam.db
