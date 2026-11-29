@@ -188,9 +188,9 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   :config
   (elscreen-start))
 
-(use-package git-gutter+
+(use-package git-gutter
   :config
-  (global-git-gutter+-mode 1))
+  (global-git-gutter-mode 1))
 
 ;; ============================================================================
 ;; 7. 入力支援・補完 (counsel, company, yasnippet, ddskk)
@@ -420,7 +420,17 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 
 ;; Custom 変数保存領域
 (custom-set-variables
+ ;; custom-set-variables was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ '(package-selected-packages nil)
  '(safe-local-variable-values
    '((eval add-hook 'before-save-hook #'biome-check-buffer nil t)
      (eval add-hook 'before-save-hook #'biome-format-buffer nil t))))
-(custom-set-faces)
+(custom-set-faces
+ ;; custom-set-faces was added by Custom.
+ ;; If you edit it by hand, you could mess it up, so be careful.
+ ;; Your init file should contain only one such instance.
+ ;; If there is more than one, they won't work right.
+ )
