@@ -7,6 +7,10 @@ link_file() {
     local src="$1"
     local dst="$2"
 
+    if [[ "$src" == "$dst" ]]; then
+        return 0
+    fi
+
     mkdir -p "$(dirname "$dst")"
 
     if [[ -L "$dst" ]]; then
