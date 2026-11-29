@@ -1,5 +1,16 @@
 ;;; init.el --- Unified Emacs configuration for Linux, WSL, and Windows -*- lexical-binding: t; -*-
 
+;; Custom 設定を .cache/custom.el に分離（init.el の自動書き換えを防止）
+(setq custom-file (expand-file-name ".cache/custom.el" user-emacs-directory))
+(unless (file-directory-p (file-name-directory custom-file))
+  (make-directory (file-name-directory custom-file) t))
+(when (file-exists-p custom-file)
+  (load custom-file t))
+
+;; 外部パッケージ読み込み時の lexical-binding 警告を抑止
+(setq warning-suppress-types '((files missing-lexbind-cookie)))
+(setq warning-suppress-log-types '((files missing-lexbind-cookie)))
+
 ;; ============================================================================
 ;; 1. 環境・OS判別
 ;; ============================================================================
@@ -56,14 +67,21 @@
   ;; ウィンドウ透明度
   (set-frame-parameter nil 'alpha 90))
 
-;; Windows GUI 環境向けのフォント設定（利用可能なフォントがあれば適用）
-(when (and my/is-windows (display-graphic-p))
-  (let ((font-candidates '("HackGen Console NF" "Source Code Pro" "Ricty Diminished Discord" "Consolas")))
-    (cl-loop for font in font-candidates
-             when (find-font (font-spec :name font))
-             do (progn
-                  (set-face-attribute 'default nil :family font :height 100)
-                  (cl-return)))))
+;; GUI 環境向けのフォント設定
+(when (display-graphic-p)
+  (let ((font "HackGen Console NF"))
+    (if (find-font (font-spec :name font))
+        (progn
+          (set-face-attribute 'default nil :family font :height 100)
+          (set-fontset-font t 'unicode (font-spec :family font) nil 'prepend)
+          (set-fontset-font t 'japanese-jisx0208 (font-spec :family font) nil 'prepend))
+      (when my/is-windows
+        (let ((font-candidates '("Source Code Pro" "Ricty Diminished Discord" "Consolas")))
+          (cl-loop for f in font-candidates
+                   when (find-font (font-spec :name f))
+                   do (progn
+                        (set-face-attribute 'default nil :family f :height 100)
+                        (cl-return))))))))
 
 ;; 行番号・括弧・現在行・選択範囲ハイライト
 (global-display-line-numbers-mode 1)
@@ -229,6 +247,18 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   :config
   (setq skk-server-host "localhost"
         skk-server-port 1178))
+
+(use-package buttercup
+  :commands (buttercup-run))
+
+(use-package copilot
+  :vc (:url "https://github.com/copilot-emacs/copilot.el"
+       :rev :newest)
+  :custom
+  (copilot-indent-offset-warning-disable t)
+  :hook (prog-mode . copilot-mode)
+  :bind (:map copilot-completion-map
+              ("<tab>" . copilot-accept-completion)))
 
 ;; ============================================================================
 ;; 8. LSP・フォーマッタ・各言語モード (eglot, reformatter, biome, ruff)
@@ -417,20 +447,3 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 (require 'server)
 (unless (server-running-p)
   (server-start))
-
-;; Custom 変数保存領域
-(custom-set-variables
- ;; custom-set-variables was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- '(package-selected-packages nil)
- '(safe-local-variable-values
-   '((eval add-hook 'before-save-hook #'biome-check-buffer nil t)
-     (eval add-hook 'before-save-hook #'biome-format-buffer nil t))))
-(custom-set-faces
- ;; custom-set-faces was added by Custom.
- ;; If you edit it by hand, you could mess it up, so be careful.
- ;; Your init file should contain only one such instance.
- ;; If there is more than one, they won't work right.
- )

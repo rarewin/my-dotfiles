@@ -9,6 +9,7 @@
 /.cask
 
 /eln-cache/
+/.cache/
 /straight/
 /.org-id-locations
 /bookmarks
