@@ -260,6 +260,14 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   :bind (:map copilot-completion-map
               ("<tab>" . copilot-accept-completion)))
 
+;; Git 操作
+(use-package magit
+  :custom
+  (magit-save-repository-buffers 'dontask)
+  (magit-diff-refine-hunk 'all)
+  :bind
+  (("C-x g" . magit-status)))
+
 ;; ============================================================================
 ;; 8. LSP・フォーマッタ・各言語モード (eglot, reformatter, biome, ruff)
 ;; ============================================================================
