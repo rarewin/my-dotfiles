@@ -131,8 +131,10 @@ ec() {
 }
 
 ecf() {
+    local query="${1:-}"
     local file
-    file="$(fd --type f | fzf)" || return
+
+    file="$(fd --type f | fzf --query "$query")"
     [[ -n "$file" ]] && ec "$file"
 }
 
