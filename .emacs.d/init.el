@@ -72,7 +72,7 @@
   (let ((font "HackGen Console NF"))
     (if (find-font (font-spec :name font))
         (progn
-          (set-face-attribute 'default nil :family font :height 100)
+          (set-face-attribute 'default nil :family font :height 90)
           (set-fontset-font t 'unicode (font-spec :family font) nil 'prepend)
           (set-fontset-font t 'japanese-jisx0208 (font-spec :family font) nil 'prepend))
       (when my/is-windows
@@ -80,7 +80,7 @@
           (cl-loop for f in font-candidates
                    when (find-font (font-spec :name f))
                    do (progn
-                        (set-face-attribute 'default nil :family f :height 100)
+                        (set-face-attribute 'default nil :family f :height 90)
                         (cl-return))))))))
 
 ;; 行番号・括弧・現在行・選択範囲ハイライト
