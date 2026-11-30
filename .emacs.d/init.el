@@ -89,6 +89,20 @@
 (global-hl-line-mode t)
 (transient-mark-mode t)
 
+;; Git管理下のファイルだけ、自動でディスク変更を再読み込み
+(require 'vc)
+(require 'vc-git)
+(defun my/enable-auto-revert-for-git ()
+  "Git管理下のカレントバッファだけ auto-revert-mode を有効化する."
+  (when-let* ((file buffer-file-name)
+              (backend (vc-backend file))
+              (state (vc-state file)))
+    (when (and (eq backend 'Git)
+               (not (memq state '(unregistered ignored unknown))))
+      (setq-local auto-revert-verbose nil)
+      (auto-revert-mode 1))))
+(add-hook 'find-file-hook #'my/enable-auto-revert-for-git)
+
 ;; 行末の折り返しを無効化
 (setq-default truncate-lines t)
 (setq-default truncate-partial-width-windows t)
