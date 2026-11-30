@@ -106,11 +106,35 @@ if [[ -d "${HOME}/perl5" ]]; then
     PERL_MM_OPT="INSTALL_BASE=${HOME}/perl5"; export PERL_MM_OPT;
 fi
 
+export PATH="$(go env GOPATH)/bin:${PATH}"
+
 export LV=-c
 export LESS=-R
 
 # Powerlevel10k 設定の読み込み
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"  # This loads nvm
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"  # This loads nvm bash_completion
+
+vf() {
+    local file
+    file=$(fd --type f | fzf --query "$*")
+    [[ -n "$file" ]] && vim "$file"
+}
+
+ec() {
+    local file
+    file="$(wslpath -w "$(realpath "$1")")"
+    "/mnt/c/Program Files/Emacs/emacs-31.1/bin/emacsclient.exe" -n "$file"
+}
+
+ecf() {
+    local file
+    file="$(fd --type f | fzf)" || return
+    [[ -n "$file" ]] && ec "$file"
+}
 
 # マシン・環境固有のローカル設定があれば最後に読み込む (Git管理外)
 if [[ -f "${HOME}/.zshrc.local" ]]; then
