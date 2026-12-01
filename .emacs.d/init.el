@@ -318,19 +318,18 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   (c-set-offset 'inextern-lang 0))
 (add-hook 'c-mode-common-hook #'my/c-mode-common-hook)
 
-(defvar-local my/clang-format-on-save nil
-  "Non-nil means format buffer with clang-format on save.")
-(put 'my/clang-format-on-save 'safe-local-variable #'booleanp)
-
 (use-package clang-format
   :commands (clang-format-buffer clang-format-region)
   :init
-  ;; .dir-locals.el で安全に設定できる変数として登録（警告ダイアログを防止）
+  ;; .dir-locals.el での実行バイナリ指定とセーブ時フック登録を安全な設定として事前許可
   (put 'clang-format-executable 'safe-local-variable (lambda (v) (or (stringp v) (null v))))
   (put 'clang-format-style 'safe-local-variable (lambda (v) (or (stringp v) (symbolp v))))
+  (add-to-list 'safe-local-eval-forms
+               '(add-hook 'before-save-hook #'clang-format-buffer nil t))
 
   :config
-  ;; 相対パス指定時にプロジェクトルート（project.el）基準で絶対パスに解決
+  ;; clang-format-executable に相対パス（例: "tools/clang-format"）が指定された場合、
+  ;; サブディレクトリのファイルでもプロジェクトルート基準で自動解決するアドバイス
   (defun my/clang-format-effective-executable ()
     (let ((exe clang-format-executable))
       (if (and exe (file-name-directory exe) (not (file-name-absolute-p exe)))
@@ -340,23 +339,10 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
             (if root (expand-file-name exe root) exe))
         exe)))
 
-  ;; clang-format 実行時に解決後パスを使用するアドバイス
   (advice-add 'clang-format-region :around
               (lambda (orig-fun &rest args)
                 (let ((clang-format-executable (my/clang-format-effective-executable)))
-                  (apply orig-fun args))))
-
-  ;; セーブ時フォーマット用関数
-  (defun my/clang-format-before-save ()
-    (when my/clang-format-on-save
-      (let ((exe (my/clang-format-effective-executable)))
-        (if (and exe (executable-find exe))
-            (clang-format-buffer)
-          (message "clang-format skipped: executable '%s' not found" exe)))))
-
-  (add-hook 'c-mode-common-hook
-            (lambda ()
-              (add-hook 'before-save-hook #'my/clang-format-before-save nil t))))
+                  (apply orig-fun args)))))
 
 ;; Python
 (defun my/python-mode-hook ()
