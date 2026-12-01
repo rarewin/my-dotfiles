@@ -244,6 +244,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 ;; 7. 入力支援・補完 (counsel, company, yasnippet, ddskk)
 ;; ============================================================================
 (use-package counsel
+  :defer t
   :bind
   (("M-x"     . counsel-M-x)
    ("C-x C-f" . counsel-find-file)))
@@ -271,6 +272,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   (yas-global-mode 1))
 
 (use-package ddskk
+  :defer t
   :commands (skk-mode)
   :init
   (setq default-input-method "japanese-skk")
@@ -279,9 +281,11 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
         skk-server-port 1178))
 
 (use-package buttercup
+  :defer t
   :commands (buttercup-run))
 
 (use-package copilot
+  :defer t
   :vc (:url "https://github.com/copilot-emacs/copilot.el"
        :rev :newest)
   :custom
@@ -303,6 +307,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 ;; ============================================================================
 (use-package eglot
   :ensure nil
+  :defer t
   :config
   (add-to-list 'eglot-server-programs
                '(python-mode . ("pyright-langserver" "--stdio"))))
@@ -335,6 +340,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 (add-hook 'c-mode-common-hook #'my/c-mode-common-hook)
 
 (use-package clang-format
+  :defer t
   :commands (clang-format-buffer clang-format-region)
   :init
   ;; .dir-locals.el での実行バイナリ指定とセーブ時フック登録を安全な設定として事前許可
@@ -371,6 +377,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 
 ;; Rust
 (use-package rust-mode
+  :defer t
   :custom
   (rust-format-on-save t)
   :hook
@@ -380,11 +387,13 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 
 ;; Go
 (use-package go-mode
+  :defer t
   :hook
   (before-save . gofmt-before-save))
 
 ;; Web (HTML / Vue / React JSX / TSX)
 (use-package web-mode
+  :defer t
   :mode
   (("\\.html?\\'" . web-mode)
    ("\\.vue\\'"   . web-mode)
@@ -411,6 +420,8 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 
 ;; Kotlin / Swift / YAML / Markdown
 (use-package kotlin-mode
+  :defer t
+  :mode "\\.kt\\'"
   :config
   (defun my/kotlin-mode-hook ()
     (setq kotlin-tab-width 4
@@ -418,12 +429,15 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   (add-hook 'kotlin-mode-hook #'my/kotlin-mode-hook))
 
 (use-package swift-mode
+  :defer t
   :mode "\\.swift\\'")
 
 (use-package yaml-mode
+  :defer t
   :mode "\\.ya?ml\\'")
 
 (use-package markdown-mode
+  :defer t
   :mode ("\\.md\\'" . gfm-mode))
 
 ;; ============================================================================
@@ -438,6 +452,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
 
 (use-package org
   :ensure nil
+  :defer t
   :bind
   (("C-c c" . org-capture)
    ("C-M-^" . (lambda () (interactive) (my/show-org-buffer "notes.org"))))
@@ -464,6 +479,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
    ("C-c C-o" . org-journal-open-current-journal-file)))
 
 (use-package org-roam
+  :defer t
   :if (file-directory-p (expand-file-name "~/Org"))
   :after org
   :init
@@ -486,6 +502,7 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
     (org-roam-db-autosync-mode 1)))
 
 (use-package deft
+  :defer t
   :if (file-directory-p (expand-file-name "~/Org"))
   :after org-roam
   :bind
