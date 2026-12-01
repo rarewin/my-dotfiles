@@ -318,8 +318,45 @@ LOCAL が non-nil の場合はカレントバッファのみ、REDRAW が non-ni
   (c-set-offset 'inextern-lang 0))
 (add-hook 'c-mode-common-hook #'my/c-mode-common-hook)
 
+(defvar-local my/clang-format-on-save nil
+  "Non-nil means format buffer with clang-format on save.")
+(put 'my/clang-format-on-save 'safe-local-variable #'booleanp)
+
 (use-package clang-format
-  :commands (clang-format-buffer clang-format-region))
+  :commands (clang-format-buffer clang-format-region)
+  :init
+  ;; .dir-locals.el で安全に設定できる変数として登録（警告ダイアログを防止）
+  (put 'clang-format-executable 'safe-local-variable (lambda (v) (or (stringp v) (null v))))
+  (put 'clang-format-style 'safe-local-variable (lambda (v) (or (stringp v) (symbolp v))))
+
+  :config
+  ;; 相対パス指定時にプロジェクトルート（project.el）基準で絶対パスに解決
+  (defun my/clang-format-effective-executable ()
+    (let ((exe clang-format-executable))
+      (if (and exe (file-name-directory exe) (not (file-name-absolute-p exe)))
+          (let ((root (when (fboundp 'project-current)
+                        (when-let ((proj (project-current)))
+                          (project-root proj)))))
+            (if root (expand-file-name exe root) exe))
+        exe)))
+
+  ;; clang-format 実行時に解決後パスを使用するアドバイス
+  (advice-add 'clang-format-region :around
+              (lambda (orig-fun &rest args)
+                (let ((clang-format-executable (my/clang-format-effective-executable)))
+                  (apply orig-fun args))))
+
+  ;; セーブ時フォーマット用関数
+  (defun my/clang-format-before-save ()
+    (when my/clang-format-on-save
+      (let ((exe (my/clang-format-effective-executable)))
+        (if (and exe (executable-find exe))
+            (clang-format-buffer)
+          (message "clang-format skipped: executable '%s' not found" exe)))))
+
+  (add-hook 'c-mode-common-hook
+            (lambda ()
+              (add-hook 'before-save-hook #'my/clang-format-before-save nil t))))
 
 ;; Python
 (defun my/python-mode-hook ()
