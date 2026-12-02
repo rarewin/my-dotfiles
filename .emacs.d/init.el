@@ -73,7 +73,6 @@
     (if (find-font (font-spec :name font))
         (progn
           (set-face-attribute 'default nil :family font :height 90)
-          (set-fontset-font t 'unicode (font-spec :family font) nil 'prepend)
           (set-fontset-font t 'japanese-jisx0208 (font-spec :family font) nil 'prepend))
       (when my/is-windows
         (let ((font-candidates '("Source Code Pro" "Ricty Diminished Discord" "Consolas")))
@@ -82,6 +81,23 @@
                    do (progn
                         (set-face-attribute 'default nil :family f :height 90)
                         (cl-return))))))))
+
+;; 絵文字・記号フォントは環境ごとに利用可能なものを優先
+(let ((emoji-font
+       (cl-loop for candidate in
+                (cond
+                 (my/is-windows '("Segoe UI Emoji"))
+                 (my/is-mac '("Apple Color Emoji"))
+                 (my/is-linux '("Noto Color Emoji" "Noto Emoji" "Symbola")))
+                when (find-font (font-spec :name candidate))
+                return candidate)))
+  (when emoji-font
+    (dolist (range '((#x1F000 . #x1FAFF)
+                     (#x1F1E6 . #x1F1FF)
+                     (#x2600 . #x27BF)))
+      (set-fontset-font t range
+                        (font-spec :family emoji-font)
+                        nil 'prepend))))
 
 ;; 行番号・括弧・現在行・選択範囲ハイライト
 (global-display-line-numbers-mode 1)
